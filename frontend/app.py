@@ -1,6 +1,8 @@
+import time
+import json
 import streamlit as st
 
-from core.roles import ROLES, list_roles
+from core.roles import ROLES, list_roles, get_role, DEFAULT_ROLE_KEY
 
 st.set_page_config(
     page_title="AI 면접 코치",
@@ -10,8 +12,11 @@ st.title("🎤 AI 면접 코치")
 st.caption("면접 질문에 답변하고 AI 코치에게 피드백을 받아보세요.")
 
 
-def initialize_messages() -> None:
-    """면접 대화 기록이 없으면 초기 안내 메시지를 준비합니다."""
+# =====================
+# 함수 정의
+# =====================
+def initialize_session() -> None:
+    """최초 1회 session_state 초기화"""
     if "messages" not in st.session_state:
         st.session_state.messages = [
             {
@@ -19,50 +24,128 @@ def initialize_messages() -> None:
                 "content": "안녕하세요! AI 면접 코치입니다. 면접 유형을 선택하고 시작해보세요. 💪"
             }
         ]
+    # selected_role도 여기서 초기화 - sidebar보다 먼저 실행되어 타이밍 문제 방지
+    if "selected_role" not in st.session_state:
+        st.session_state.selected_role = DEFAULT_ROLE_KEY
 
 
-initialize_messages()
+def get_interviewer_options() -> dict[str, str]:
+    return {key: role.name for key, role in ROLES.items()}
 
 
+def get_system_prompt(role_key: str) -> str:
+    return get_role(role_key).system_prompt
+
+
+def generate_coach_reply(user_text: str, role_key: str) -> str:
+    role = get_role(role_key)
+    return (
+        f"[{role.name}] 다음 관점으로 피드백합니다: {role.system_prompt[:30]}...\n"
+        f"입력하신 내용 '{user_text[:20]}...' 을 검토했습니다."
+    )
+
+
+def fake_stream_generator(reply_text: str):
+    """실제 API 없이 st.write_stream 동작을 확인하는 임시 generator"""
+    for word in reply_text.split():
+        time.sleep(0.08)
+        yield word + " "
+
+
+# =====================
+# 초기화 — 가장 먼저 실행
+# =====================
+initialize_session()
+
+
+# =====================
+# 사이드바
+# =====================
+options = get_interviewer_options()
+keys = list(options.keys())
+
+with st.sidebar:
+    st.header("면접관 설정")
+
+    st.selectbox(
+        "면접관 유형 선택",
+        options=keys,
+        format_func=lambda k: options[k],
+        key="selected_role",                          
+        index=keys.index(st.session_state.selected_role),
+    )
+
+    st.caption(f"현재: {options[st.session_state.selected_role]}")
+
+    st.divider()
+    st.subheader("Day2 입력 준비 상태")
+
+    messages = st.session_state.get("messages", [])
+
+    st.write("면접관 유형:", st.session_state.selected_role)
+    st.write("메시지 수:", len(messages))
+
+    user_msgs = [m for m in messages if m["role"] == "user"]
+    if user_msgs:
+        st.write("마지막 질문:", user_msgs[-1]["content"][:50])
+
+    assistant_msgs = [m for m in messages if m["role"] == "assistant"]
+    if assistant_msgs:
+        st.write("마지막 응답:", assistant_msgs[-1]["content"][:50])
+
+    interview_record = {
+        "role": st.session_state.selected_role,
+        "message_count": len(messages),
+        "ready_for_day2": len(messages) >= 2,
+    }
+    st.json(interview_record)
+
+    st.download_button(
+        label="📥 면접 기록 다운로드",
+        data=json.dumps(messages, ensure_ascii=False, indent=2),
+        file_name="interview_log.json",
+        mime="application/json",
+    )
+
+# =====================
+# 설정 확인 expander
+# =====================
 st.write("면접관 유형 목록:")
 st.code(list_roles())
 
-def handle_user_input(user_text: str) -> None:
-    """사용자 입력을 받아 메시지 목록에 저장합니다."""
-    user_message = {"role": "user", "content": user_text}
-    assistant_reply = "면접 답변을 확인했습니다. (임시 응답)"
-    assistant_message = {"role": "assistant", "content": assistant_reply}
-    
-    st.session_state.messages.append(user_message)
-    st.session_state.messages.append(assistant_message)
+with st.expander("면접 코치 설정 확인"):
+    st.write("역할 프리셋 목록:", list(ROLES.keys()))
+    st.write("현재 메시지 수:", len(st.session_state.messages))
+    st.write("선택된 역할:", st.session_state.selected_role)
+    st.write("시스템 프롬프트 (50자):", get_system_prompt(st.session_state.selected_role)[:50])
 
-user_input = st.chat_input("면접 답변을 입력해 주세요.")
-if user_input:
-    handle_user_input(user_input)
-    st.rerun()
-    
+# =====================
+# 메시지 출력
+# =====================
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
-            
-with st.expander("면접 코치 설정 확인"):
-    # 1. 역할 프리셋 키 목록
-    st.write("역할 프리셋 목록:", list(ROLES.keys()))
 
-    # 2. 현재 메시지 수
-    st.write("현재 메시지 수:", len(st.session_state.messages))
 
-    # 3. 시스템 프롬프트 첫 50자
-    from core.roles import DEFAULT_ROLE_KEY
-    default_role = ROLES[DEFAULT_ROLE_KEY]
-    st.write("기본 역할 시스템 프롬프트 (50자):", default_role.system_prompt[:50])
-    
+# =====================
+# 채팅 입력 + st.write_stream
+# =====================
+user_input = st.chat_input("면접 답변을 입력해 주세요.")
 
-# ============================
-# day1-self2 TODO
-# ============================
-# TODO 1: 면접관 유형 사이드바 위젯 추가 (압박/편안/기술/인성 선택)
-# TODO 2: 선택한 면접관 유형을 st.session_state에 저장하기
-# TODO 3: st.write_stream 출력 흐름 연결 (임시 generator 사용)
-# TODO 4: 면접 기록 (면접관 유형 + 질문 + 답변 + 코치 응답) 구조 설계
-# ============================
+if user_input:
+    # 1. user 메시지 저장
+    st.session_state.messages.append({"role": "user", "content": user_input})
+
+    # 2. 선택된 면접관 유형으로 임시 응답 생성
+    reply_text = generate_coach_reply(user_input, st.session_state.selected_role)
+
+    # 3. 스트리밍 출력 - 반환값을 반드시 변수에 받는다
+    with st.chat_message("assistant"):
+        response_text = st.write_stream(fake_stream_generator(reply_text))
+
+    # 4. 스트리밍 완료 후 저장
+    st.session_state.messages.append({"role": "assistant", "content": response_text})
+
+    st.rerun()
+
+
