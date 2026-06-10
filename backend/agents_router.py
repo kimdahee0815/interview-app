@@ -1,0 +1,67 @@
+"""
+Day 3 self2 책임 메모
+---------------------
+- 이 파일이 담당하는 것:
+    → 8주차 에이전트를 감싸고 SSE로 내보내는 백엔드 라우터
+    (FastAPI 엔드포인트 정의, SSE 스트림 포맷 변환, 요청/응답 처리)
+
+- 이 파일이 담당하지 않는 것:
+    → 화면 표시, 사용자 입력 처리, AI 키 관리
+    (Streamlit UI는 frontend가, OpenAI 키는 .env가, 에이전트 로직은 agents.py가 담당)
+
+- Day 3 self1의 api_client.py와의 관계:
+    → 프론트 api_client.py가 이 파일의 엔드포인트를 호출한다
+    (api_client.py → POST /chat/stream → 이 파일 → agents.py)
+
+- 8주차 파일 재사용 원칙:
+    → roles.py, tools.py, agents.py는 재작성하지 않고 import만 한다.
+    (기존 로직 변경 없이 라우터에서 감싸기만 함)
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+from agents import Runner
+from frontend.core import revise_agent, triage_agent 
+
+router = APIRouter(prefix="/agents", tags=["agents"])
+
+
+class InterviewAgentRequest(BaseModel):
+    message: str
+    mode: str = "single"
+
+async def run_interview_agent_stream(message: str, mode: str):
+    agent = triage_agent if mode == "multi" else revise_agent
+
+    stream_result = Runner.run_streamed(agent, message)
+
+    async for event in stream_result.stream_events():
+        yield event
+        
+import json
+from openai.types.responses import ResponseTextDeltaEvent
+from agents import RunItemStreamEvent
+
+async def iter_agent_events(agent_stream):
+    async for event in agent_stream:
+        if isinstance(event, ResponseTextDeltaEvent):
+            payload = {"type": "token", "delta": event.delta}
+            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+        elif isinstance(event, RunItemStreamEvent):
+            payload = {"type": "status", "label": "run_item"}
+            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            
+        elif hasattr(event, "name") and "handoff" in event.name.lower():
+            payload = {"type": "status", "label": "handoff_detected"}
+            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    yield "data: [DONE]\n\n"
+
+@router.post("/stream")
+async def stream_interview_agent_endpoint(request: InterviewAgentRequest):
+    generator = run_interview_agent_stream(request.message, request.mode)
+    return StreamingResponse(generator, media_type="text/event-stream")
