@@ -24,7 +24,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from agents import Runner
-from frontend.core import revise_agent, triage_agent 
+from backend.agents import revise_agent, triage_agent 
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 

@@ -2,14 +2,16 @@ import time
 import json
 import streamlit as st
 
-from core.roles import ROLES, list_roles, get_role, DEFAULT_ROLE_KEY
+from backend.roles import ROLES, list_roles, get_role, DEFAULT_ROLE_KEY
 
 st.set_page_config(
     page_title="AI 면접 코치",
     page_icon="🎤",
+    layout="wide"
 )
 st.title("🎤 AI 면접 코치")
 st.caption("면접 질문에 답변하고 AI 코치에게 피드백을 받아보세요.")
+
 
 
 # =====================
@@ -51,12 +53,37 @@ def fake_stream_generator(reply_text: str):
         time.sleep(0.08)
         yield word + " "
 
+import streamlit as st
+
+st.set_page_config(
+    page_title="AI 면접 코치",
+    page_icon="AI",
+    layout="wide",
+)
+
+
+def build_pages():
+    """면접 코치 앱의 세 페이지를 등록하고 실행합니다."""
+    interview_page = st.Page("pages/interview.py", title="면접 연습", icon="🎤", default=True)
+    resume_page = st.Page("pages/resume.py", title="이력서 분석", icon="📄")
+    settings_page = st.Page("pages/settings.py", title="설정", icon="⚙️")
+
+    pg = st.navigation(
+        {
+            "면접 코치": [interview_page, resume_page],
+            "관리": [settings_page],
+        }
+    )
+
+    pg.run()
+
+
 
 # =====================
 # 초기화 — 가장 먼저 실행
 # =====================
 initialize_session()
-
+build_pages()
 
 # =====================
 # 사이드바
