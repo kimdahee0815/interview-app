@@ -1,43 +1,39 @@
-# interview_app/frontend/pages/interview.py
-import requests
 import streamlit as st
 
-from frontend.api_client import stream_interview_agent
+from frontend.api_client import render_streaming_answer 
+
+# ── 세션 상태 초기화 ──
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
 settings = st.session_state.get("settings", {})
 
 st.title("면접 연습")
 st.caption(f"현재 역할 프리셋: {settings.get('role_preset', '기술 면접')}")
 
-# 이전 대화 기록 표시 (rerun되어도 대화가 유지되도록)
-if "interview_messages" not in st.session_state:
-    st.session_state.interview_messages = []
+# TODO 1: settings에서 model, temperature를 읽어 화면에 표시
+with st.expander("현재 설정"):
+    st.write("모델:", settings.get("model", "(설정 없음)"))
+    st.write("temperature:", settings.get("temperature", "(설정 없음)"))
 
-for message in st.session_state.interview_messages:
+# ── 저장된 대화 출력 ──
+for message in st.session_state.messages:
     with st.chat_message(message["role"]):
-        st.markdown(message["content"])
+        st.write(message["content"])
 
-# st.chat_input으로 면접 답변 또는 질문을 입력받기
-if prompt := st.chat_input("면접 질문이나 답변을 입력하세요"):
-    st.session_state.interview_messages.append({"role": "user", "content": prompt})
+# TODO 2: st.chat_input으로 입력받기
+user_input = st.chat_input("면접 답변 또는 질문을 입력해 주세요.")
+
+if user_input:
+    # 사용자 메시지 저장 + 표시
+    st.session_state.messages.append({"role": "user", "content": user_input})
     with st.chat_message("user"):
-        st.markdown(prompt)
+        st.write(user_input)
 
+    # TODO 3: 스트리밍 응답을 한 placeholder에 누적 표시
     with st.chat_message("assistant"):
-        # 스트리밍 응답을 한 placeholder에 누적 표시
-        placeholder = st.empty()
-        accumulated = ""
-        try:
-            # stream_interview_agent 호출 위치
-            for text_delta in stream_interview_agent(prompt):
-                accumulated += text_delta
-                placeholder.markdown(accumulated + "▌")  # 커서 효과
-            placeholder.markdown(accumulated)
-        except requests.ConnectionError:
-            placeholder.error("백엔드 서버에 연결할 수 없습니다. uvicorn이 실행 중인지 확인하세요.")
-        except Exception as error:
-            placeholder.error(f"응답 생성 중 오류가 발생했습니다: {error}")
-        else:
-            st.session_state.interview_messages.append(
-                {"role": "assistant", "content": accumulated}
-            )
+        placeholder = st.empty()                              # 루프 밖에서 한 번만
+        answer = render_streaming_answer(placeholder, user_input)
+
+    # 완성된 응답 저장
+    st.session_state.messages.append({"role": "assistant", "content": answer})

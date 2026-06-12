@@ -2,7 +2,8 @@ import time
 import json
 import streamlit as st
 
-from backend.roles import ROLES, list_roles, get_role, DEFAULT_ROLE_KEY
+from backend.roles import DEFAULT_ROLE_KEY, ROLES, get_role, list_roles
+
 
 st.set_page_config(
     page_title="AI 면접 코치",
@@ -11,8 +12,6 @@ st.set_page_config(
 )
 st.title("🎤 AI 면접 코치")
 st.caption("면접 질문에 답변하고 AI 코치에게 피드백을 받아보세요.")
-
-
 
 # =====================
 # 함수 정의
@@ -52,15 +51,6 @@ def fake_stream_generator(reply_text: str):
     for word in reply_text.split():
         time.sleep(0.08)
         yield word + " "
-
-import streamlit as st
-
-st.set_page_config(
-    page_title="AI 면접 코치",
-    page_icon="AI",
-    layout="wide",
-)
-
 
 def build_pages():
     """면접 코치 앱의 세 페이지를 등록하고 실행합니다."""

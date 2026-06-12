@@ -27,8 +27,6 @@ TARGET_QUESTION_COUNT = 10  # Step 4-B 목표 질문 수 (st.progress 기준)
 
 settings = st.session_state.get("settings", {})
 
-st.title("이력서 분석")
-
 def read_resume_text(uploaded_file) -> str | None:
     """업로드된 이력서 파일에서 면접 질문 생성용 텍스트를 준비합니다."""
     # uploaded_file이 없는 경우를 먼저 처리
