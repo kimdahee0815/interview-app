@@ -46,7 +46,7 @@ class InterviewStreamRequest(BaseModel):
         default=None,
         description="UUID 기반 면접 세션 ID입니다. self2에서 연결합니다.",
     )
-    model: str = Field(default="gpt-4o-mini", description="사용할 OpenAI 모델명입니다.")
+    model: str = Field(default="gpt-5.4-nano", description="사용할 OpenAI 모델명입니다.")
 
 def get_interview_openai_client() -> AsyncOpenAI:
     """환경 변수에서 OPENAI_API_KEY를 읽어 AsyncOpenAI 클라이언트를 만듭니다."""

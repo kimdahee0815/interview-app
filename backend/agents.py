@@ -54,7 +54,7 @@ triage_agent = Agent(
     ],
 )
 
-MODEL_NAME = "gpt-4o-mini"
+MODEL_NAME = "gpt-5.4-nano"
 
 revise_agent = Agent(
     name="ResumeReviseSpecialist",

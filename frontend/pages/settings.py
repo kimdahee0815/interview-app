@@ -5,7 +5,7 @@
 
 import streamlit as st
 
-MODEL_OPTIONS = ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"]
+MODEL_OPTIONS = ["gpt-5.4-nano", "gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"]
 
 ROLE_PRESETS = {
     "기술 면접": "기술 역량을 중심으로 질문합니다.",
@@ -14,7 +14,7 @@ ROLE_PRESETS = {
 }
 
 DEFAULT_SETTINGS = {
-    "model": "gpt-4o-mini",
+    "model": "gpt-5.4-nano",
     "temperature": 0.7,
     "system_prompt": "당신은 친절하지만 날카로운 면접 코치입니다. 답변의 좋은 점과 보완점을 함께 짚어줍니다.",
     "role_preset": "기술 면접",

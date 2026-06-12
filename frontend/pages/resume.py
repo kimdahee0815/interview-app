@@ -58,7 +58,7 @@ def build_resume_question_request(resume_text: str, question_count: int) -> dict
     saved_settings = st.session_state.get("settings", {})
     return {
         "resume_text": resume_text,
-        "model": saved_settings.get("model", "gpt-4o-mini"),
+        "model": saved_settings.get("model", "gpt-5.4-nano"),
         "system_prompt": saved_settings.get("system_prompt", ""),
         "question_count": question_count,
         "role_preset": saved_settings.get("role_preset", "기술 면접"),
@@ -114,7 +114,7 @@ def save_resume_question_state(file_name: str, questions: list[str]) -> None:
     # Day 5 리포트 입력으로 넘길 확인 메모
     st.session_state.resume_question_memo = (
         f"{file_name} 기반으로 질문 {len(questions)}개 생성 "
-        f"(모델: {st.session_state.get('settings', {}).get('model', 'gpt-4o-mini')}, "
+        f"(모델: {st.session_state.get('settings', {}).get('model', 'gpt-5.4-nano')}, "
         f"프리셋: {st.session_state.get('settings', {}).get('role_preset', '기술 면접')})"
     )
 
