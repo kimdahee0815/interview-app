@@ -4,7 +4,6 @@ import streamlit as st
 
 from backend.roles import DEFAULT_ROLE_KEY, ROLES, get_role, list_roles
 
-
 st.set_page_config(
     page_title="AI 면접 코치",
     page_icon="🎤",
@@ -147,22 +146,22 @@ for message in st.session_state.messages:
 # =====================
 # 채팅 입력 + st.write_stream
 # =====================
-user_input = st.chat_input("면접 답변을 입력해 주세요.")
+#user_input = st.chat_input("면접 답변을 입력해 주세요.")
 
-if user_input:
-    # 1. user 메시지 저장
-    st.session_state.messages.append({"role": "user", "content": user_input})
+# if user_input:
+#     # 1. user 메시지 저장
+#     st.session_state.messages.append({"role": "user", "content": user_input})
 
-    # 2. 선택된 면접관 유형으로 임시 응답 생성
-    reply_text = generate_coach_reply(user_input, st.session_state.selected_role)
+#     # 2. 선택된 면접관 유형으로 임시 응답 생성
+#     reply_text = generate_coach_reply(user_input, st.session_state.selected_role)
 
-    # 3. 스트리밍 출력 - 반환값을 반드시 변수에 받는다
-    with st.chat_message("assistant"):
-        response_text = st.write_stream(fake_stream_generator(reply_text))
+#     # 3. 스트리밍 출력 - 반환값을 반드시 변수에 받는다
+#     with st.chat_message("assistant"):
+#         response_text = st.write_stream(fake_stream_generator(reply_text))
 
-    # 4. 스트리밍 완료 후 저장
-    st.session_state.messages.append({"role": "assistant", "content": response_text})
+#     # 4. 스트리밍 완료 후 저장
+#     st.session_state.messages.append({"role": "assistant", "content": response_text})
 
-    st.rerun()
+#     st.rerun()
 
 

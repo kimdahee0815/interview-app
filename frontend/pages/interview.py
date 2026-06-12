@@ -17,9 +17,9 @@ with st.expander("현재 설정"):
     st.write("temperature:", settings.get("temperature", "(설정 없음)"))
 
 # ── 저장된 대화 출력 ──
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.write(message["content"])
+# for message in st.session_state.messages:
+#     with st.chat_message(message["role"]):
+#         st.write(message["content"])
 
 # TODO 2: st.chat_input으로 입력받기
 user_input = st.chat_input("면접 답변 또는 질문을 입력해 주세요.")
