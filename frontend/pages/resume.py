@@ -191,19 +191,3 @@ if st.button("이력서 기반 질문 생성"):
 
 st.divider()
 render_resume_dashboard()
-
-sample_result = {
-    "questions": [
-        "프로젝트에서 FastAPI를 사용한 이유를 설명해 주세요.",
-        "SSE 응답이 끊겼을 때 어떤 순서로 확인하겠습니까?",
-    ],
-    "tool_calls": [
-        {
-            "name": "extract_resume_keywords",
-            "arguments": {"section": "projects"},
-            "result": {"keywords": ["FastAPI", "SSE", "Streamlit"]},
-        }
-    ],
-}
-
-render_function_call_result(sample_result)

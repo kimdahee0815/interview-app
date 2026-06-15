@@ -9,6 +9,7 @@ from frontend.pages.report import (
     calculate_message_stats,
     render_final_dashboard,
     render_report_download,
+    render_session_switcher,
 )
 
 st.set_page_config(
@@ -89,6 +90,7 @@ options = get_interviewer_options()
 keys = list(options.keys())
 
 with st.sidebar:
+    render_session_switcher()
     st.header("면접관 설정")
 
     st.selectbox(
