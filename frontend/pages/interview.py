@@ -55,12 +55,14 @@ if user_input:
 
     with st.chat_message("assistant"):
         placeholder = st.empty()
+        placeholder.markdown("답변 생성 중...")
         status_placeholder = st.sidebar.empty()
         try:
             answer = render_streaming_answer(
                 placeholder=placeholder, message=user_input, mode=mode, status_placeholder=status_placeholder
             )
         except Exception as error:
+            placeholder.empty()
             show_api_error(error)
             answer = ""
 
