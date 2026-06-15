@@ -33,7 +33,7 @@ streamlit run frontend/app.py
 2. **멀티에이전트 라우팅** - Agents SDK 기반 triage 에이전트가 문의 유형에 따라 담당 에이전트로 핸드오프
 3. **피드백 저장** - `st.feedback("thumbs")`로 AI 응답별 👍/👎를 수집해 `/feedback` 엔드포인트에 저장 (중복 제출 방지 포함)
 4. **대화 검색** - 키워드(부분 일치) + 역할 필터를 조합한 대화 내역 검색
-5. **대화 내보내기 & 대시보드** - 대화 기록을 Markdown/JSON으로 다운로드, 메시지 통계(총 건수, 역할별 비율, 평균 응답 길이) 시각화
+5. **대화 내보내기 & 대시보드** - 대화 기록을 Markdown으로 다운로드, 메시지 통계(총 건수, 역할별 비율, 평균 응답 길이) 시각화
 
 ## 기술 스택
 
@@ -58,10 +58,10 @@ streamlit run frontend/app.py
 
 ## Q9-1 수료 기준 확인
 
-| 기준                             | 내용                                      | 확인                                                                                                                                                       |
-| -------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ① 동시 실행                     | Streamlit(8501) + FastAPI(8000) 동시 실행 | ✅`streamlit run frontend/app.py` + `uvicorn backend.main:app --reload`                                                                                |
-| ② SSE 면접 대화                 | SSE 스트리밍 면접 대화 동작               | ✅`/agents/stream` (SSE) → `api_client.render_streaming_answer` → `placeholder.markdown()`                                                         |
-| ③ 멀티에이전트 또는 이력서 질문 | 멀티에이전트 또는 이력서 기반 질문 1개+   | ✅`agents_router`의 triage/analyze/revise/final 핸드오프 + `/resume/questions` Function Calling                                                        |
-| ④ 멀티페이지 앱                 | 면접·이력서·설정 멀티페이지 구조        | ✅`st.navigation`으로 `pages/interview.py`, `pages/resume.py`, `pages/settings.py` 연결                                                            |
+| 기준                             | 내용                                      | 확인                                                                                                                                                                        |
+| -------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ① 동시 실행                     | Streamlit(8501) + FastAPI(8000) 동시 실행 | ✅`streamlit run frontend/app.py` + `uvicorn backend.main:app --reload`                                                                                                 |
+| ② SSE 면접 대화                 | SSE 스트리밍 면접 대화 동작               | ✅`/agents/stream` (SSE) → `api_client.render_streaming_answer` → `placeholder.markdown()`                                                                          |
+| ③ 멀티에이전트 또는 이력서 질문 | 멀티에이전트 또는 이력서 기반 질문 1개+   | ✅`agents_router`의 triage/analyze/revise/final 핸드오프 + `/resume/questions` Function Calling                                                                         |
+| ④ 멀티페이지 앱                 | 면접·이력서·설정 멀티페이지 구조        | ✅`st.navigation`으로 `pages/interview.py`, `pages/resume.py`, `pages/settings.py` 연결                                                                             |
 | ⑤ UX 완성                       | 로딩/에러/피드백/검색 중 2개+ 동작        | ✅ 에러 처리(`show_api_error`/`check_backend_health`) + 피드백(`st.feedback("thumbs")` + `/feedback`) + 검색 (`filter_conversations`) + 로딩 (`답변 생성중...`) |
