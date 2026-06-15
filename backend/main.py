@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend import interview_router
 from backend import agents_router
+from backend import feedback_router
 
 app = FastAPI(title="Customer Support Chatbot API")
 # Streamlit 개발 서버가 열리는 origin만 허용합니다.
@@ -16,6 +17,7 @@ app.add_middleware(
 
 app.include_router(agents_router.router)
 app.include_router(interview_router.router)
+app.include_router(feedback_router.router)
 
 @app.get("/health")
 def health_check() -> dict[str, str]:

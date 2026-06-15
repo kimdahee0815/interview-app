@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import uuid
 from datetime import datetime
 from typing import Any
@@ -17,14 +16,18 @@ def ensure_session_state() -> None:
         st.session_state.session_id = str(uuid.uuid4())[:8]
 
 
-def get_messages() -> list[dict[str, Any]]:
-    """세션 상태에서 대화 기록을 꺼낸다."""
-    ensure_session_state()
-    return st.session_state.messages
+def get_selected_conversation() -> dict[str, Any] | None:
+    """리포트로 내보낼 현재 면접 대화를 반환한다."""
+    messages = st.session_state.get("messages", [])
+
+    if not messages:
+        return None
+
+    return {"title": "면접 세션", "messages": messages}
 
 
 def calculate_message_stats(messages: list[dict[str, Any]]) -> dict[str, float | int]:
-    """대화 기록에서 대시보드 지표를 계산한다."""
+    """대화 기록에서 대시보드/리포트용 지표를 계산한다."""
     total_count = len(messages)
     user_count = sum(1 for m in messages if m.get("role") == "user")
     assistant_count = sum(1 for m in messages if m.get("role") == "assistant")
@@ -48,93 +51,93 @@ def calculate_message_stats(messages: list[dict[str, Any]]) -> dict[str, float |
     }
 
 
-def render_final_dashboard(messages: list[dict[str, Any]]) -> None:
-    """면접 대화 통계를 대시보드로 표시한다."""
-    stats = calculate_message_stats(messages)
-
+def render_final_dashboard(usage_summary: dict[str, Any]) -> None:
+    """최종 제출 전 대화 통계를 대시보드로 표시한다."""
     left, middle, right = st.columns(3)
-    left.metric("총 메시지", int(stats["total_count"]))
-    middle.metric("내 답변 수", int(stats["user_count"]))
-    right.metric("평균 코치 피드백 길이", f"{stats['average_response_length']:.0f}자")
+    left.metric("총 메시지", int(usage_summary.get("total_count", 0)))
+    middle.metric("내 답변 수", int(usage_summary.get("user_count", 0)))
+    right.metric("평균 코치 피드백 길이", f"{usage_summary.get('average_response_length', 0):.0f}자")
 
     chart_data = pd.DataFrame(
-        {"메시지 수": [stats["user_count"], stats["assistant_count"]]},
+        {"메시지 수": [usage_summary.get("user_count", 0), usage_summary.get("assistant_count", 0)]},
         index=["내 답변", "AI 코치"],
     )
     st.bar_chart(chart_data)
 
+    ratio = min(max(float(usage_summary.get("assistant_ratio", 0.0)), 0.0), 1.0)
     st.write("AI 코치 응답 비율")
-    st.progress(float(stats["assistant_ratio"]))
+    st.progress(ratio)
 
 
-def message_to_markdown(message: dict[str, Any]) -> str:
-    """대화 메시지 한 건을 마크다운 문단으로 변환한다."""
-    role = str(message.get("role", "unknown"))
-    content = str(message.get("content", "")).strip()
-    return f"### {role}\n\n{content or '(내용 없음)'}"
+def build_interview_report(
+    conversation: dict[str, Any],
+    usage_summary: dict[str, Any],
+    feedback_summary: dict[str, int] | None = None,
+) -> str:
+    """선택된 면접 세션을 마크다운 리포트 문자열로 만든다."""
 
+    lines: list[str] = [f"# 면접 리포트 - {conversation.get('title', '면접 세션')}"]
+    lines.append(f"- 생성 시각: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append("")
 
-def build_interview_report(messages: list[dict[str, Any]]) -> str:
-    """면접 대화 기록을 마크다운 리포트로 변환한다."""
-    exported_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    stats = calculate_message_stats(messages)
+    # 대화 내용 표
+    lines.append("## 대화 내용")
+    lines.append("")
+    lines.append("| # | 역할 |       내용       |")
+    lines.append("|---|------|------------------|")
 
-    lines = [
-        "# 면접 리포트",
-        "",
-        f"- 생성 시각: {exported_at}",
-        f"- 총 메시지 수: {stats['total_count']}",
-        f"- 내 답변 수: {stats['user_count']}",
-        f"- AI 코치 피드백 수: {stats['assistant_count']}",
-        f"- 평균 피드백 길이: {stats['average_response_length']:.0f}자",
-        "",
-        "## 대화 내용",
-        "",
-    ]
+    for i, msg in enumerate(conversation.get("messages", []), start=1):
+        role = msg.get("role", "")
+        content = str(msg.get("content", "")).replace("\n", " ")
+        lines.append(f"| {i} | {role} | {content} |")
 
-    if not messages:
-        lines.append("아직 저장된 대화가 없습니다.")
-        return "\n".join(lines)
+    lines.append("")
 
-    for message in messages:
-        lines.append(message_to_markdown(message))
+    # 피드백 요약
+    if feedback_summary:
+        lines.append("## 피드백 요약")
+        for label, count in feedback_summary.items():
+            lines.append(f"- {label}: {count}건")
         lines.append("")
 
-    return "\n".join(lines).strip() + "\n"
+    # 사용량(대화 통계) 요약
+    lines.append("## 대화 통계 요약")
+    lines.append(f"- 총 메시지 수: {usage_summary.get('total_count', 0)}")
+    lines.append(f"- 내 답변 수: {usage_summary.get('user_count', 0)}")
+    lines.append(f"- AI 코치 피드백 수: {usage_summary.get('assistant_count', 0)}")
+    lines.append(f"- 평균 피드백 길이: {usage_summary.get('average_response_length', 0):.0f}자")
+    lines.append("")
+
+    # 9주차 완성 기능
+    lines.append("## 9주차 완성 기능")
+    lines.append("- 멀티 에이전트(분석/첨삭/최종본) 핸드오프 라우팅")
+    lines.append("- SSE 기반 실시간 스트리밍 응답")
+    lines.append("- 대화 통계 대시보드 및 리포트 다운로드")
+
+    return "\n".join(lines)
 
 
-def export_messages_json(messages: list[dict[str, Any]]) -> str:
-    """대화 목록을 JSON 문자열로 변환한다."""
-    payload = {
-        "exported_at": datetime.now().isoformat(timespec="seconds"),
-        "message_count": len(messages),
-        "messages": messages,
-    }
-    return json.dumps(payload, ensure_ascii=False, indent=2)
+def render_report_download(
+    session_id: str,
+    conversation: dict[str, Any] | None,
+    usage_summary: dict[str, Any],
+) -> None:
+    """리포트 생성 조건을 확인하고 다운로드 버튼을 표시한다."""
 
+    if not conversation:
+        st.info("리포트를 만들 세션을 먼저 선택하세요.")
+        return
 
-def render_report_download(session_id: str, messages: list[dict[str, Any]]) -> None:
-    """대화 기록을 마크다운/JSON으로 다운로드할 수 있게 한다."""
-    st.caption("API 키와 .env 값은 리포트에 포함되지 않습니다.")
+    messages = conversation.get("messages", [])
+    if not messages:
+        st.warning("선택한 세션에 메시지가 없습니다.")
+        return
 
-    report_md = build_interview_report(messages)
-    report_json = export_messages_json(messages)
+    report_md = build_interview_report(conversation, usage_summary)
 
     st.download_button(
-        "마크다운 리포트 다운로드",
+        "리포트 다운로드",
         data=report_md,
         file_name=f"interview_{session_id}.md",
         mime="text/markdown",
-        disabled=not messages,
     )
-
-    st.download_button(
-        "JSON으로 다운로드",
-        data=report_json,
-        file_name=f"interview_{session_id}.json",
-        mime="application/json",
-        disabled=not messages,
-    )
-
-    if not messages:
-        st.info("대화가 쌓이면 다운로드 버튼을 사용할 수 있습니다.")

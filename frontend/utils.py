@@ -3,6 +3,7 @@ from typing import Any
 
 import httpx
 import streamlit as st
+from typing import Literal
 
 def render_waiting_state(message: str) -> None:
     """면접 코치 응답 대기 상태를 화면에 표시한다."""
@@ -64,35 +65,62 @@ def check_backend_health(backend_url: str = "http://localhost:8000") -> bool:
     except httpx.HTTPError:
         return False
 
+Rating = Literal["up", "down"]
+
+def ensure_feedback_state() -> None:
+    """중복 제출을 막기 위한 feedback 상태 저장소를 준비한다."""
+    if "submitted_feedback" not in st.session_state:
+        st.session_state.submitted_feedback = set()
+
+
+def thumb_to_rating(value: int) -> Rating:
+    """st.feedback 선택 인덱스를 저장용 rating 문자열로 변환한다."""
+    return "up" if value == 1 else "down"
+
+
+def render_feedback_widget(message_id: str, conversation_id: str, index: int) -> None:
+    """AI 응답에 대한 thumbs 피드백 입력 위치를 만든다."""
+    ensure_feedback_state()
+
+    widget_key = f"fb_{message_id}_{index}"
+    already_submitted = message_id in st.session_state.submitted_feedback
+
+    feedback_value = st.feedback("thumbs", key=widget_key, disabled=already_submitted)
+
+    # 선택 전(None)이면 전송하지 않음 - 0(싫어요)도 유효한 값이므로 is not None으로 검사
+    if feedback_value is None:
+        return
+
+    if already_submitted:
+        st.caption("이미 저장된 피드백입니다.")
+        return
+
+    rating = thumb_to_rating(feedback_value)
+    payload = {
+        "conversation_id": conversation_id,
+        "message_id": message_id,
+        "rating": rating,
+    }
+
+    result = safe_post_feedback(payload)
+    if result is not None:
+        st.session_state.submitted_feedback.add(message_id)
+        st.caption("피드백이 저장되었습니다.")
+
+
 def safe_post_feedback(payload: dict[str, Any]) -> dict[str, Any] | None:
     """피드백 저장 요청을 보내고 사용자 친화적인 오류 메시지를 표시한다."""
     try:
         response = httpx.post(
             "http://localhost:8000/feedback",
             json=payload,
-            timeout=5.0
+            timeout=5.0,
         )
         response.raise_for_status()
         return response.json()
     except httpx.HTTPError as error:
-        show_api_error(error)   # 앞서 만든 공통 오류 표시 함수 재사용
+        show_api_error(error)
         return None
-    
-def render_feedback_widget(message_id: str, conversation_id: str, index: int) -> None:
-    """AI 응답에 대한 thumbs 피드백 입력 위치를 만든다."""
-    feedback_value = st.feedback("thumbs", key=f"fb_{message_id}_{index}")
-
-    # 선택 전(None)이면 전송하지 않음 - 0(싫어요)도 유효한 값이므로 is not None으로 검사
-    if feedback_value is not None:
-        rating = "up" if feedback_value == 1 else "down"
-        payload = {
-            "conversation_id": conversation_id,
-            "message_id": message_id,
-            "rating": rating
-        }
-        result = safe_post_feedback(payload)
-        if result is not None:
-            st.caption("피드백이 저장되었습니다.")
             
 def filter_conversations(
     messages: list[dict[str, str]],

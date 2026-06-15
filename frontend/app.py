@@ -5,7 +5,8 @@ from frontend.utils import check_backend_health, format_error_message
 from backend.roles import DEFAULT_ROLE_KEY, ROLES, get_role, list_roles
 from frontend.pages.report import (
     ensure_session_state,
-    get_messages,
+    get_selected_conversation,
+    calculate_message_stats,
     render_final_dashboard,
     render_report_download,
 )
@@ -136,16 +137,15 @@ with st.sidebar:
         st.error("FastAPI 연결 확인 필요")
         st.caption("uvicorn 실행 여부와 8000번 포트를 확인하세요.")
         
-    messages = get_messages()
+    conversation = get_selected_conversation()
     session_id = st.session_state.get("session_id", "default")
 
-    st.divider()
-    st.subheader("면접 통계")
-    render_final_dashboard(messages)
+    messages = st.session_state.get("messages", [])
+    usage_summary = calculate_message_stats(messages)
 
-    st.divider()
-    st.subheader("리포트 내보내기")
-    render_report_download(session_id, messages)
+    render_final_dashboard(usage_summary)
+    render_report_download(session_id, conversation, usage_summary)
+
 
 # =====================
 # 설정 확인 expander
