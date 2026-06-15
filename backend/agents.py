@@ -12,6 +12,9 @@ def check_env() -> None:
         print("OPENAI_API_KEY 로딩 확인")
     else:
         print("OPENAI_API_KEY를 .env에 먼저 넣어주세요")
+        
+
+MODEL_NAME = "gpt-5.4-nano"
 
 analyze_agent = Agent(
     name="ResumeAnalyzeAgent",
@@ -38,23 +41,6 @@ analyze_agent = Agent(
 """,
 )
 
-triage_agent = Agent(
-    name="ResumeTriageAgent",
-    instructions="""
-당신은 자소서 도우미의 접수 담당입니다.
-
-규칙:
-- 사용자가 자소서 분석, ResumeAnalysis, 결함 탐지를 요청하면 분석 Agent로 넘겨요.
-- 오늘 범위 밖의 첨삭, 최종본, Guardrails 요청은 다음 시간에 다룬다고 짧게 안내해요.
-- 날씨, 잡담, 일반 검색처럼 자소서와 관련 없는 요청은 범위 밖이라고 안내해요.
-- 직접 긴 분석을 작성하지 말고 적합한 Specialist를 선택해요.
-""",
-    handoffs=[
-        analyze_agent,
-    ],
-)
-
-MODEL_NAME = "gpt-5.4-nano"
 
 revise_agent = Agent(
     name="ResumeReviseSpecialist",
@@ -112,6 +98,25 @@ final_agent = Agent(
 """,
     model=MODEL_NAME,
 )
+
+triage_agent = Agent(
+    name="ResumeTriageAgent",
+    instructions="""
+당신은 자소서 도우미의 접수 담당입니다.
+
+규칙:
+- 사용자가 자소서 분석, ResumeAnalysis, 결함 탐지를 요청하면 분석 Agent로 넘겨요.
+- 오늘 범위 밖의 첨삭, 최종본, Guardrails 요청은 다음 시간에 다룬다고 짧게 안내해요.
+- 날씨, 잡담, 일반 검색처럼 자소서와 관련 없는 요청은 범위 밖이라고 안내해요.
+- 직접 긴 분석을 작성하지 말고 적합한 Specialist를 선택해요.
+""",
+    handoffs=[
+        analyze_agent,
+        revise_agent, 
+        final_agent
+    ],
+)
+
 
 TEST_CASES = [
     {

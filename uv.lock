@@ -546,11 +546,12 @@ wheels = [
 [[package]]
 name = "interview-app"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "agents" },
     { name = "anthropic" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "openai" },
     { name = "python-dotenv" },
     { name = "streamlit" },
@@ -562,6 +563,7 @@ requires-dist = [
     { name = "agents", specifier = ">=1.4.0" },
     { name = "anthropic", specifier = ">=0.107.1" },
     { name = "fastapi", specifier = ">=0.136.3" },
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "openai", specifier = ">=2.41.0" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "streamlit", specifier = ">=1.58.0" },

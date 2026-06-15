@@ -28,7 +28,6 @@ from backend.agents import revise_agent, triage_agent
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
-
 class InterviewAgentRequest(BaseModel):
     message: str
     mode: str = "single"
@@ -47,21 +46,22 @@ from agents import RunItemStreamEvent
 
 async def iter_agent_events(agent_stream):
     async for event in agent_stream:
-        if isinstance(event, ResponseTextDeltaEvent):
-            payload = {"type": "token", "delta": event.delta}
+        # 1) 토큰 단위 텍스트 델타
+        if event.type == "raw_response_event" and isinstance(event.data, ResponseTextDeltaEvent):
+            payload = {"type": "token", "delta": event.data.delta}
             yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
+        # 2) run_item 이벤트
         elif isinstance(event, RunItemStreamEvent):
-            payload = {"type": "status", "label": "run_item"}
-            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
-            
-        elif hasattr(event, "name") and "handoff" in event.name.lower():
-            payload = {"type": "status", "label": "handoff_detected"}
+            if "handoff" in event.name:
+                payload = {"type": "status", "label": "handoff_detected", "detail": event.name}
+            else:
+                payload = {"type": "status", "label": "run_item", "detail": event.name}
             yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
     yield "data: [DONE]\n\n"
 
 @router.post("/stream")
 async def stream_interview_agent_endpoint(request: InterviewAgentRequest):
-    generator = run_interview_agent_stream(request.message, request.mode)
-    return StreamingResponse(generator, media_type="text/event-stream")
+    agent_stream = run_interview_agent_stream(request.message, request.mode)
+    return StreamingResponse(iter_agent_events(agent_stream), media_type="text/event-stream")
