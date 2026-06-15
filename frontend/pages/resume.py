@@ -72,12 +72,16 @@ def request_resume_questions(request: dict) -> dict:
         st.info("백엔드에 연결할 수 없어 임시 결과로 화면 흐름을 확인합니다.")
         return {
             "questions": [
-                f"{request['role_preset']} 관점에서 이력서의 핵심 프로젝트를 설명해 주세요."
-            ] + [
-                f"임시 질문 {i}: 이력서에 적힌 경험 중 가장 어려웠던 문제는 무엇이었나요?"
-                for i in range(2, request["question_count"] + 1)
+                "프로젝트에서 FastAPI를 사용한 이유를 설명해 주세요.",
+                "SSE 응답이 끊겼을 때 어떤 순서로 확인하겠습니까?",
             ],
-            "tool_calls": [],
+            "tool_calls": [
+                {
+                    "name": "extract_resume_keywords",
+                    "arguments": {"section": "projects"},
+                    "result": {"keywords": ["FastAPI", "SSE", "Streamlit"]},
+                }
+            ],
         }
     
 def render_function_call_result(result: dict) -> None:

@@ -6,7 +6,7 @@ import streamlit as st
 
 def render_waiting_state(message: str) -> None:
     """면접 코치 응답 대기 상태를 화면에 표시한다."""
-    with st.spinner("면접 코치가 답변을 준비 중입니다..."):
+    with st.spinner(message):
         pass
     
 def render_empty_interview_state(message_count: int) -> None:

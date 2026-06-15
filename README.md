@@ -22,6 +22,8 @@ streamlit run frontend/app.py
 ```
 
 * 백엔드: http://localhost:8000 (API 문서: http://localhost:8000/docs)
+* 백엔드가 꺼져 있을 때:
+  사이드바에 "FastAPI 연결 확인 필요"라는 빨간 경고와, "uvicorn 실행 여부와 8000번 포트를 확인하세요."라는 안내 문구가 표시됩니다.
 * 프론트엔드: http://localhost:8501
 * `.env` 파일에 `OPENAI_API_KEY`와 `BACKEND_URL`을 설정해야 합니다.
 
@@ -35,16 +37,16 @@ streamlit run frontend/app.py
 
 ## 기술 스택
 
-| 구분 | 라이브러리 | 버전 |
-|------|-----------|------|
-| 프론트엔드 | streamlit | 1.58.0 |
-| 백엔드 | fastapi | 0.136.3 |
-| 서버 | uvicorn | 0.49.0 |
-| HTTP 클라이언트 | httpx | 0.28.1 |
-| AI | openai | 2.41.0 |
-| AI | agents (OpenAI Agents SDK) | 1.4.0 |
-| 데이터 모델 | pydantic | 2.13.4 |
-| 환경 변수 | python-dotenv | 1.2.2 |
+| 구분            | 라이브러리                 | 버전    |
+| --------------- | -------------------------- | ------- |
+| 프론트엔드      | streamlit                  | 1.58.0  |
+| 백엔드          | fastapi                    | 0.136.3 |
+| 서버            | uvicorn                    | 0.49.0  |
+| HTTP 클라이언트 | httpx                      | 0.28.1  |
+| AI              | openai                     | 2.41.0  |
+| AI              | agents (OpenAI Agents SDK) | 1.4.0   |
+| 데이터 모델     | pydantic                   | 2.13.4  |
+| 환경 변수       | python-dotenv              | 1.2.2   |
 
 ## Day 1~5 완성 과정
 

@@ -11,7 +11,7 @@ Day 3 self2 책임 메모
 
 - Day 3 self1의 api_client.py와의 관계:
     → 프론트 api_client.py가 이 파일의 엔드포인트를 호출한다
-    (api_client.py → POST /chat/stream → 이 파일 → agents.py)
+    (api_client.py → POST /agents/stream → 이 파일 → agents.py)
 
 - 8주차 파일 재사용 원칙:
     → roles.py, tools.py, agents.py는 재작성하지 않고 import만 한다.
@@ -23,7 +23,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from agents import Runner
+
 from backend.agents import revise_agent, triage_agent 
 
 router = APIRouter(prefix="/agents", tags=["agents"])
@@ -42,7 +42,7 @@ async def run_interview_agent_stream(message: str, mode: str):
         
 import json
 from openai.types.responses import ResponseTextDeltaEvent
-from agents import RunItemStreamEvent
+from agents import RunItemStreamEvent, Runner
 
 async def iter_agent_events(agent_stream):
     async for event in agent_stream:

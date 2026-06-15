@@ -1,8 +1,14 @@
 import time
 import json
 import streamlit as st
-
+from frontend.utils import check_backend_health, format_error_message
 from backend.roles import DEFAULT_ROLE_KEY, ROLES, get_role, list_roles
+from frontend.pages.report import (
+    ensure_session_state,
+    get_messages,
+    render_final_dashboard,
+    render_report_download,
+)
 
 st.set_page_config(
     page_title="AI 면접 코치",
@@ -72,6 +78,7 @@ def build_pages():
 # 초기화 — 가장 먼저 실행
 # =====================
 initialize_session()
+ensure_session_state()
 build_pages()
 
 # =====================
@@ -122,26 +129,35 @@ with st.sidebar:
         file_name="interview_log.json",
         mime="application/json",
     )
+    
+    if check_backend_health():
+        st.success("FastAPI 연결 정상")
+    else:
+        st.error("FastAPI 연결 확인 필요")
+        st.caption("uvicorn 실행 여부와 8000번 포트를 확인하세요.")
+        
+    messages = get_messages()
+    session_id = st.session_state.get("session_id", "default")
+
+    st.divider()
+    st.subheader("면접 통계")
+    render_final_dashboard(messages)
+
+    st.divider()
+    st.subheader("리포트 내보내기")
+    render_report_download(session_id, messages)
 
 # =====================
 # 설정 확인 expander
 # =====================
-st.write("면접관 유형 목록:")
-st.code(list_roles())
+# st.write("면접관 유형 목록:")
+# st.code(list_roles())
 
-with st.expander("면접 코치 설정 확인"):
-    st.write("역할 프리셋 목록:", list(ROLES.keys()))
-    st.write("현재 메시지 수:", len(st.session_state.messages))
-    st.write("선택된 역할:", st.session_state.selected_role)
-    st.write("시스템 프롬프트 (50자):", get_system_prompt(st.session_state.selected_role)[:50])
-
-# =====================
-# 메시지 출력
-# =====================
-for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
-        st.write(message["content"])
-
+# with st.expander("면접 코치 설정 확인"):
+#     st.write("역할 프리셋 목록:", list(ROLES.keys()))
+#     st.write("현재 메시지 수:", len(st.session_state.messages))
+#     st.write("선택된 역할:", st.session_state.selected_role)
+#     st.write("시스템 프롬프트 (50자):", get_system_prompt(st.session_state.selected_role)[:50])
 
 # =====================
 # 채팅 입력 + st.write_stream
