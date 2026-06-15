@@ -58,10 +58,10 @@ streamlit run frontend/app.py
 
 ## Q9-1 수료 기준 확인
 
-| 기준                         | 확인 방법                                                                                 | 결과 |
-| ---------------------------- | ----------------------------------------------------------------------------------------- | ---- |
-| ① 프론트 + 백엔드 동시 실행 | uvicorn(8000) + streamlit(8501) 두 터미널에서 실행,`/health`가 `{"status": "ok"}`반환 | ☐   |
-| ② SSE 면접 대화 표시        | 메시지 입력 시 토큰이 한 글자씩 누적 표시되고 `[DONE]`으로 정상 종료                    | ☐   |
-| ③ 멀티에이전트 동작         | triage 에이전트가 문의 유형별 담당 에이전트로 핸드오프, status 이벤트로 "담당 전환" 표시  | ☐   |
-| ④ 멀티페이지 구조           | 사이드바에서 면접 대화 ↔ 대시보드 페이지 전환 동작                                       | ☐   |
-| ⑤ UX 완성 기능 2개 이상     | 로딩 표시 / 에러 처리 / 피드백 / 검색 중 동작하는 항목: ______                            | ☐   |
+| 기준                             | 내용                                      | 확인                                                                                                          |
+| -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| ① 동시 실행                     | Streamlit(8501) + FastAPI(8000) 동시 실행 | ✅`streamlit run frontend/app.py` + `uvicorn backend.main:app --reload`                                   |
+| ② SSE 면접 대화                 | SSE 스트리밍 면접 대화 동작               | ✅`/agents/stream` (SSE) → `api_client.render_streaming_answer` → `placeholder.markdown()`            |
+| ③ 멀티에이전트 또는 이력서 질문 | 멀티에이전트 또는 이력서 기반 질문 1개+   | ✅`agents_router`의 triage/analyze/revise/final 핸드오프 + `/resume/questions` Function Calling           |
+| ④ 멀티페이지 앱                 | 면접·이력서·설정 멀티페이지 구조        | ✅`st.navigation`으로 `pages/interview.py`, `pages/resume.py`, `pages/settings.py` 연결               |
+| ⑤ UX 완성                       | 로딩/에러/피드백/검색 중 2개+ 동작        | ✅ 에러 처리(`show_api_error`/`check_backend_health`) + 피드백(`st.feedback("thumbs")` + `/feedback`) |
