@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator
 from dotenv import load_dotenv
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
-from openai import AsyncOpenAI
+from openai import APIError, AsyncOpenAI, RateLimitError
 from pydantic import BaseModel, Field
 from fastapi import HTTPException
 
@@ -94,30 +94,52 @@ async def interview_event_generator(
         {"role": "user", "content": user_content},
     ]
 
-    stream = await client.chat.completions.create(
-        model=request.model,
-        temperature=0.7,
-        stream=True,
-        stream_options={"include_usage": True},
-        messages=messages,
-    )
-
+    full_response_parts: list[str] = []
     last_chunk = None
-    async for chunk in stream:
-        last_chunk = chunk
-        delta = chunk.choices[0].delta if chunk.choices else None
-        token = (delta.content or "") if delta else ""
 
-        if not token:
-            continue
+    try:
+        stream = await client.chat.completions.create(
+            model=request.model,
+            temperature=0.7,
+            stream=True,
+            stream_options={"include_usage": True},
+            messages=messages,
+        )
 
-        yield f"data: {token}\n\n"
+        async for chunk in stream:
+            last_chunk = chunk
+            delta = chunk.choices[0].delta if chunk.choices else None
+            token = (delta.content or "") if delta else ""
+
+            if not token:
+                continue
+
+            full_response_parts.append(token)
+            yield f"data: {token}\n\n"
+
+    except RateLimitError:
+        yield 'data: {"error": "rate_limited"}\n\n'
+        yield "data: [DONE]\n\n"
+        return
+    except APIError as e:
+        yield f'data: {{"error": "api_error", "detail": "{str(e)}"}}\n\n'
+        yield "data: [DONE]\n\n"
+        return
 
     # 토큰 사용량 추적
     if last_chunk and last_chunk.usage and request.session_id:
         # from backend.usage import record_usage
         # record_usage(request.session_id, last_chunk.usage)
         pass
+
+    # 세션 이력 저장: 이번 턴의 user/assistant 메시지를 다음 요청에서 사용할 수 있도록 추가
+    if request.session_id:
+        full_response = "".join(full_response_parts)
+        try:
+            add_message(request.session_id, "user", user_content)
+            add_message(request.session_id, "assistant", full_response)
+        except KeyError:
+            pass
 
     yield "data: [DONE]\n\n"
 
@@ -136,7 +158,6 @@ class SessionCreateResponse(BaseModel):
     session_id: str
     role: str
 
-# 세션 생성 요청 모델
 class SessionCreateRequest(BaseModel):
     role: str = Field(default="general", description="초기 면접관 유형")
 
